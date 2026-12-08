@@ -1,1060 +1,686 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>FinTracker — Dashboard Keuangan Pribadi</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Catatan Keuangan</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body {
-      font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-      background: linear-gradient(135deg, #4f9cf9 0%, #6cb2ff 50%, #3b82f6 100%);
-      color: #0f172a;
-    }
-    .app-blue-header {
-      background: linear-gradient(180deg, #1d8cf8 0%, #2b95f6 100%);
-    }
-    .phone-card {
-      background: #ffffff;
-      border-radius: 28px;
-      box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.25);
-      overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.5);
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    body { font-family: 'Plus Jakarta Sans', sans-serif; background-color: #f8fafc; }
+    .glass-card { background: #ffffff; border: 1px solid #e2e8f0; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col justify-between">
+<body class="text-slate-800 antialiased pb-20 md:pb-10">
 
-  <!-- TOP NAVIGATION & API BAR -->
-  <header class="bg-white/95 backdrop-blur-md border-b border-sky-100 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-[#1d8cf8] text-white flex items-center justify-center font-extrabold text-lg shadow-sm">
-          💳
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-lg shadow-sm">
+          Rp
         </div>
         <div>
-          <div class="font-extrabold text-slate-900 text-sm sm:text-base leading-tight">Monitoring Keuangan Pribadi</div>
-          <div class="text-[11px] text-slate-500 font-medium">Metode 70% Pengeluaran • 15% Tabungan • 10% Skill • 5% Cadangan</div>
+          <h1 class="font-bold text-slate-900 text-base sm:text-lg leading-tight">Catatan Keuangan</h1>
+          <p class="text-xs text-slate-500 hidden sm:block">Dashboard & Analisis Arus Kas Pribadi</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 flex-wrap">
-        <!-- Pilih Sheet Bulan -->
-        <select id="selectBulan" onchange="gantiBulan(this.value)" class="bg-sky-50 border border-sky-200 rounded-xl px-3 py-1.5 text-xs font-bold text-[#0f5bb5] focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
-          <option value="2026-12">📅 2026-12</option>
-        </select>
-
-        <!-- Status Koneksi API -->
-        <span id="statusKoneksi" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200">
-          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <span>Mode Pratinjau Excel</span>
-        </span>
-
-        <button onclick="bukaModalApi()" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition">
-          ⚙️ Atur API
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button onclick="fetchData()" id="btnRefresh" class="inline-flex items-center gap-1.5 px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">
+          <svg id="iconRefresh" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span class="hidden sm:inline">Sinkronkan</span>
         </button>
-        <button onclick="muatData(true)" title="Sinkronkan ulang dari Spreadsheet" class="p-1.5 rounded-xl bg-sky-50 hover:bg-sky-100 text-[#1d8cf8] border border-sky-200 transition">
-          🔄
-        </button>
-        <button onclick="exportExcel()" title="Unduh Laporan Excel" class="hidden sm:inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition">
-          📥 Export
+        <button onclick="openModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white bg-slate-900 hover:bg-slate-800 rounded-xl shadow-sm transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          <span>Catat Baru</span>
         </button>
       </div>
     </div>
   </header>
 
-  <!-- BANNER MODE PRATINJAU (MUNCUL SAAT URL API MASIH KOSONG) -->
-  <div id="bannerPreview" class="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-4">
-    <div class="bg-white/95 backdrop-blur rounded-2xl p-3.5 shadow-md border border-sky-200 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-3">
-        <span class="text-xl">💡</span>
-        <div class="text-xs text-slate-700">
-          <b class="text-slate-900">Mode Pratinjau (Data Sampel dari Bulanan Diperbaiki.xlsx):</b> URL API Google Spreadsheet sengaja dikosongkan. Klik <b>"Atur API"</b> untuk menghubungkan Spreadsheet live Anda kapan saja.
+  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 space-y-6">
+
+    <!-- Filter Bar Analisis (Bulanan / Tahunan / Seluruh) -->
+    <section class="glass-card rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+      <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+        <button onclick="setPeriodMode('monthly')" id="tab-monthly" class="flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition">Bulanan</button>
+        <button onclick="setPeriodMode('yearly')" id="tab-yearly" class="flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Tahunan</button>
+        <button onclick="setPeriodMode('all')" id="tab-all" class="flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition">Seluruh</button>
+      </div>
+
+      <div id="periodSelectors" class="flex items-center gap-2">
+        <select id="selectMonth" onchange="renderDashboard()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+          <option value="0">Januari</option>
+          <option value="1">Februari</option>
+          <option value="2">Maret</option>
+          <option value="3">April</option>
+          <option value="4">Mei</option>
+          <option value="5">Juni</option>
+          <option value="6">Juli</option>
+          <option value="7">Agustus</option>
+          <option value="8">September</option>
+          <option value="9">Oktober</option>
+          <option value="10">November</option>
+          <option value="11">Desember</option>
+        </select>
+        <select id="selectYear" onchange="renderDashboard()" class="px-3 py-2 text-xs sm:text-sm font-medium bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
+      </div>
+    </section>
+
+    <!-- Summary Cards (4 KPI Utama) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-500">Total Pemasukan</span>
+          <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center text-xs font-bold">↓</span>
+        </div>
+        <p id="kpiIncome" class="text-lg sm:text-2xl font-bold text-emerald-600 truncate">Rp 0</p>
+        <p id="kpiIncomeCount" class="text-[11px] text-slate-400 mt-1">0 transaksi</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-500">Total Pengeluaran</span>
+          <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center text-xs font-bold">↑</span>
+        </div>
+        <p id="kpiExpense" class="text-lg sm:text-2xl font-bold text-rose-600 truncate">Rp 0</p>
+        <p id="kpiExpenseCount" class="text-[11px] text-slate-400 mt-1">0 transaksi</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-500">Selisih / Saldo Bersih</span>
+          <span class="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-bold">=</span>
+        </div>
+        <p id="kpiBalance" class="text-lg sm:text-2xl font-bold text-slate-900 truncate">Rp 0</p>
+        <p id="kpiPeriodLabel" class="text-[11px] text-slate-400 mt-1">Periode aktif</p>
+      </div>
+
+      <div class="glass-card rounded-2xl p-4 sm:p-5">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-medium text-slate-500">Rasio Tabungan</span>
+          <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center text-xs font-bold">%</span>
+        </div>
+        <p id="kpiSavingRate" class="text-lg sm:text-2xl font-bold text-indigo-600">0%</p>
+        <p id="kpiSavingHint" class="text-[11px] text-slate-400 mt-1">Target ideal ≥ 20%</p>
+      </div>
+    </section>
+
+    <!-- Grid Grafik Analisis (Desktop 2 Kolom, Mobile 1 Kolom) -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+      <!-- Grafik Tren Pemasukan vs Pengeluaran -->
+      <div class="glass-card rounded-2xl p-5 lg:col-span-2 flex flex-col">
+        <div class="flex items-center justify-between mb-4">
+          <div>
+            <h2 class="font-bold text-slate-900 text-sm sm:text-base">Tren Arus Kas</h2>
+            <p id="trendSubtitle" class="text-xs text-slate-500">Perbandingan pemasukan & pengeluaran</p>
+          </div>
+        </div>
+        <div class="relative h-64 sm:h-72 w-full">
+          <canvas id="trendChart"></canvas>
         </div>
       </div>
-      <button onclick="bukaModalApi()" class="px-3.5 py-1.5 rounded-xl bg-[#1d8cf8] hover:bg-blue-600 text-white font-bold text-xs shadow-sm transition shrink-0">
-        Hubungkan Spreadsheet
-      </button>
-    </div>
-  </div>
 
-  <!-- MOBILE TAB SWITCHER (Hanya tampil di layar HP < lg) -->
-  <div class="lg:hidden max-w-md w-full mx-auto px-4 pt-4">
-    <div class="grid grid-cols-3 gap-1.5 bg-white/25 p-1 rounded-2xl backdrop-blur-sm">
-      <button id="m-tab-1" onclick="setMobileScreen(1)" class="py-2 rounded-xl text-xs font-extrabold bg-white text-[#1d8cf8] shadow">Beranda</button>
-      <button id="m-tab-2" onclick="setMobileScreen(2)" class="py-2 rounded-xl text-xs font-bold text-white">Transaksi</button>
-      <button id="m-tab-3" onclick="setMobileScreen(3)" class="py-2 rounded-xl text-xs font-bold text-white">Laporan</button>
-    </div>
-  </div>
+      <!-- Grafik Kategori Pengeluaran -->
+      <div class="glass-card rounded-2xl p-5 flex flex-col">
+        <div class="mb-4">
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base">Porsi Pengeluaran</h2>
+          <p class="text-xs text-slate-500">Distribusi berdasarkan kategori</p>
+        </div>
+        <div class="relative h-52 w-full flex items-center justify-center">
+          <canvas id="categoryChart"></canvas>
+        </div>
+        <div id="categoryBreakdownList" class="mt-4 space-y-2 max-h-36 overflow-y-auto pr-1 text-xs"></div>
+      </div>
+    </section>
 
-  <!-- MAIN 3-PANEL DASHBOARD (Sesuai 3 Layar pada Gambar Referensi) -->
-  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 flex-1">
-    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-
-      <!-- =====================================================================
-           PANEL 1 (KIRI): BERANDA, SALDO TERSISA & 3 LINGKARAN ANGGARAN
-           ===================================================================== -->
-      <section id="panel-1" class="phone-card flex flex-col justify-between min-h-[670px]">
+    <!-- Tabel / Daftar Riwayat Transaksi -->
+    <section class="glass-card rounded-2xl overflow-hidden">
+      <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <!-- Header Biru -->
-          <div class="app-blue-header text-white p-5 pb-6 rounded-b-[28px]">
-            <div class="flex items-center justify-between mb-4">
-              <div>
-                <div class="text-xs text-sky-100 font-medium">Hi Kadek 👋</div>
-                <div class="text-xs text-sky-100 mt-0.5">Uang kamu tersisa</div>
-                <div id="kpiSisaUang" class="text-2xl sm:text-3xl font-extrabold tracking-tight mt-0.5">Rp 0</div>
-              </div>
-              <button onclick="bukaModalTambah()" title="Catat Transaksi Baru" class="w-11 h-11 rounded-full bg-white/20 hover:bg-white/30 border border-white/40 flex items-center justify-center text-xl shadow-inner transition">
-                👤
-              </button>
-            </div>
-
-            <!-- 2 Kartu Pemasukan & Pengeluaran (Persis Gambar 1) -->
-            <div class="grid grid-cols-2 gap-3 mb-5">
-              <div class="bg-white rounded-2xl p-3 text-slate-800 shadow-sm">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                  <span>Pemasukan</span>
-                  <span class="text-emerald-500 font-extrabold">↗</span>
-                </div>
-                <div id="kpiPemasukan" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Rp 0</div>
-                <div id="subInfoDiskon" class="text-[10px] text-emerald-600 font-semibold mt-0.5">+Diskon/Bebas: Rp 0</div>
-              </div>
-
-              <div class="bg-white rounded-2xl p-3 text-slate-800 shadow-sm">
-                <div class="flex items-center justify-between text-[11px] font-semibold text-slate-500">
-                  <span>Pengeluaran</span>
-                  <span class="text-rose-500 font-extrabold">↘</span>
-                </div>
-                <div id="kpiPengeluaran" class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">Rp 0</div>
-                <div id="subInfoStatusBoros" class="text-[10px] font-bold text-sky-600 mt-0.5">✅ Ideal (&le;70%)</div>
-              </div>
-            </div>
-
-            <!-- Anggaran Pengeluaran (3 Lingkaran Progress: Wajib, Jajan, Investasi) -->
-            <div>
-              <div class="flex items-center justify-between mb-2.5">
-                <span class="text-xs font-bold text-white">Anggaran & Alokasi (70 / 30)</span>
-                <span id="infoTargetInvestasi" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-semibold">Investasi: Rp 0</span>
-              </div>
-              <div class="grid grid-cols-3 gap-2.5">
-                <!-- Lingkaran 1: Wajib -->
-                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm">
-                  <div class="relative w-14 h-14 mx-auto">
-                    <canvas id="ringWajib"></canvas>
-                    <div class="absolute inset-0 flex items-center justify-center text-base">🏠</div>
-                  </div>
-                  <div class="text-[11px] font-extrabold text-slate-800 mt-1.5">Wajib</div>
-                  <div id="lblRingWajib" class="text-[10px] font-bold text-[#1d8cf8]">0%</div>
-                </div>
-
-                <!-- Lingkaran 2: Jajan -->
-                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm">
-                  <div class="relative w-14 h-14 mx-auto">
-                    <canvas id="ringJajan"></canvas>
-                    <div class="absolute inset-0 flex items-center justify-center text-base">☕</div>
-                  </div>
-                  <div class="text-[11px] font-extrabold text-slate-800 mt-1.5">Jajan</div>
-                  <div id="lblRingJajan" class="text-[10px] font-bold text-amber-500">0%</div>
-                </div>
-
-                <!-- Lingkaran 3: Investasi (15/10/5) -->
-                <div class="bg-white rounded-2xl p-2.5 text-center shadow-sm">
-                  <div class="relative w-14 h-14 mx-auto">
-                    <canvas id="ringInvestasi"></canvas>
-                    <div class="absolute inset-0 flex items-center justify-center text-base">📈</div>
-                  </div>
-                  <div class="text-[11px] font-extrabold text-slate-800 mt-1.5">Investasi</div>
-                  <div id="lblRingInvestasi" class="text-[10px] font-bold text-emerald-600">0%</div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Transaksi Terakhir (Preview 4 item seperti Gambar 1) -->
-          <div class="p-5">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="font-extrabold text-sm text-slate-900">Transaksi Terakhir</h2>
-              <button onclick="setMobileScreen(2); document.getElementById('searchTx').focus()" class="text-xs font-bold text-[#1d8cf8] hover:underline">Lihat semua</button>
-            </div>
-            <div id="listTransaksiMini" class="space-y-2.5"></div>
-          </div>
+          <h2 class="font-bold text-slate-900 text-sm sm:text-base">Riwayat Transaksi</h2>
+          <p class="text-xs text-slate-500">Menampilkan data sesuai filter periode di atas</p>
         </div>
-
-        <!-- Bottom Action Bar dengan Tombol (+) Biru di Tengah (Persis Gambar 1) -->
-        <div class="border-t border-slate-100 px-6 py-2.5 flex items-center justify-between bg-slate-50/70">
-          <button onclick="setMobileScreen(1)" class="text-[#1d8cf8] text-lg" title="Beranda">🏠</button>
-          <button onclick="setMobileScreen(2)" class="text-slate-400 hover:text-[#1d8cf8] text-lg" title="Riwayat Transaksi">🕒</button>
-          <button onclick="bukaModalTambah()" class="w-11 h-11 -mt-5 rounded-full bg-[#1d8cf8] hover:bg-blue-600 text-white text-2xl font-bold shadow-lg shadow-blue-500/40 flex items-center justify-center transition transform hover:scale-105" title="Tambah Transaksi Baru (+)">
-            +
-          </button>
-          <button onclick="bukaModalWallet()" class="text-slate-400 hover:text-[#1d8cf8] text-lg" title="Saldo E-Wallet & Bank">💳</button>
-          <button onclick="setMobileScreen(3)" class="text-slate-400 hover:text-[#1d8cf8] text-lg" title="Laporan Keuangan">📊</button>
+        <div class="flex items-center gap-2">
+          <select id="filterType" onchange="renderDashboard()" class="px-3 py-2 text-xs font-medium bg-slate-50 border border-slate-200 rounded-xl focus:outline-none">
+            <option value="ALL">Semua Jenis</option>
+            <option value="Pemasukan">Pemasukan</option>
+            <option value="Pengeluaran">Pengeluaran</option>
+          </select>
+          <input type="text" id="searchInput" oninput="renderDashboard()" placeholder="Cari kategori / catatan..." class="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl w-full sm:w-56 focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
-      </section>
+      </div>
 
-      <!-- =====================================================================
-           PANEL 2 (TENGAH): TRANSAKSI TERAKHIR & FILTER KATEGORI
-           ===================================================================== -->
-      <section id="panel-2" class="hidden lg:flex phone-card flex-col justify-between min-h-[670px]">
-        <div class="p-5 flex-1 flex flex-col">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="font-extrabold text-lg text-slate-900">Transaksi Terakhir</h2>
-            <span id="badgePeriodeTengah" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 border border-sky-200 text-[#1d8cf8] text-[11px] font-bold">
-              📅 2026-12
-            </span>
-          </div>
+      <!-- Loading State -->
+      <div id="loadingState" class="p-10 text-center text-sm text-slate-500">
+        Memuat data dari Google Sheets...
+      </div>
 
-          <!-- Kolom Pencarian -->
-          <div class="relative mb-3">
-            <span class="absolute left-3 top-2.5 text-slate-400 text-xs">🔍</span>
-            <input id="searchTx" type="text" oninput="STATE.search = this.value; renderAll()" placeholder="Cari transaksi (misal: nasi, bensin, gaji)..." class="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
-          </div>
+      <!-- Empty State -->
+      <div id="emptyState" class="hidden p-10 text-center">
+        <p class="text-sm font-medium text-slate-600">Belum ada transaksi pada periode ini.</p>
+        <p class="text-xs text-slate-400 mt-1">Klik tombol "Catat Baru" di kanan atas untuk mulai menambahkan data.</p>
+      </div>
 
-          <!-- Filter Pill Kategori (Persis Gambar 2) -->
-          <div class="flex items-center justify-between mb-1.5">
-            <span class="text-[11px] font-bold text-slate-500">Kategori</span>
-            <span id="countTxFiltered" class="text-[11px] font-semibold text-slate-400">0 item</span>
-          </div>
-          <div id="pillsKategori" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-2 mb-2"></div>
+      <!-- Tampilan Tabel untuk Desktop (md ke atas) -->
+      <div id="desktopTableWrap" class="hidden md:block overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50/80 text-slate-500 text-xs uppercase tracking-wider border-b border-slate-200">
+              <th class="py-3.5 px-5 font-semibold">Tanggal</th>
+              <th class="py-3.5 px-5 font-semibold">Kategori</th>
+              <th class="py-3.5 px-5 font-semibold">Catatan</th>
+              <th class="py-3.5 px-5 font-semibold">Metode</th>
+              <th class="py-3.5 px-5 font-semibold text-right">Nominal</th>
+              <th class="py-3.5 px-5 font-semibold text-center">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="desktopTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+        </table>
+      </div>
 
-          <!-- Daftar Transaksi Lengkap -->
-          <div id="listTransaksiFull" class="space-y-2 overflow-y-auto max-h-[450px] pr-1 flex-1"></div>
-        </div>
+      <!-- Tampilan Card List untuk Mobile (di bawah md) -->
+      <div id="mobileListBody" class="md:hidden divide-y divide-slate-100"></div>
+    </section>
 
-        <!-- Bottom Bar -->
-        <div class="border-t border-slate-100 px-6 py-2.5 flex items-center justify-between bg-slate-50/70">
-          <button onclick="setMobileScreen(1)" class="text-slate-400 hover:text-[#1d8cf8] text-lg">🏠</button>
-          <button onclick="setMobileScreen(2)" class="text-[#1d8cf8] text-lg">🕒</button>
-          <button onclick="bukaModalTambah()" class="w-11 h-11 -mt-5 rounded-full bg-[#1d8cf8] hover:bg-blue-600 text-white text-2xl font-bold shadow-lg shadow-blue-500/40 flex items-center justify-center transition transform hover:scale-105">
-            +
-          </button>
-          <button onclick="bukaModalWallet()" class="text-slate-400 hover:text-[#1d8cf8] text-lg">💳</button>
-          <button onclick="setMobileScreen(3)" class="text-slate-400 hover:text-[#1d8cf8] text-lg">📊</button>
-        </div>
-      </section>
-
-      <!-- =====================================================================
-           PANEL 3 (KANAN): LAPORAN KEUANGAN, PIE CHART & PENGELUARAN TERBANYAK
-           ===================================================================== -->
-      <section id="panel-3" class="hidden lg:flex phone-card flex-col justify-between min-h-[670px]">
-        <div>
-          <!-- Header Biru dengan Toggle Pemasukan / Pengeluaran (Persis Gambar 3) -->
-          <div class="app-blue-header text-white p-5 pb-6 rounded-b-[28px]">
-            <div class="flex items-center justify-between mb-3">
-              <h2 class="font-extrabold text-lg">Laporan Keuangan</h2>
-              <span id="badgePeriodeKanan" class="text-[11px] bg-white/20 px-2.5 py-1 rounded-lg font-bold">📅 2026-12</span>
-            </div>
-
-            <!-- Toggle Tab Pemasukan vs Pengeluaran -->
-            <div class="grid grid-cols-2 bg-white/20 p-1 rounded-xl">
-              <button id="btnModeMasuk" onclick="setModeLaporan('masuk')" class="py-1.5 rounded-lg text-xs font-bold text-white transition">
-                Pemasukan
-              </button>
-              <button id="btnModeKeluar" onclick="setModeLaporan('keluar')" class="py-1.5 rounded-lg text-xs font-extrabold bg-white text-[#1d8cf8] shadow-sm transition">
-                Pengeluaran
-              </button>
-            </div>
-          </div>
-
-          <!-- Area Pie Chart + Legend (Persis Gambar 3) -->
-          <div class="p-5 pb-3">
-            <div class="grid grid-cols-12 items-center gap-2 bg-slate-50/80 rounded-2xl p-3 border border-slate-100">
-              <div class="col-span-6 h-36 flex items-center justify-center">
-                <canvas id="pieLaporan"></canvas>
-              </div>
-              <div id="legendLaporan" class="col-span-6 space-y-1.5 text-xs"></div>
-            </div>
-          </div>
-
-          <!-- Pengeluaran / Aktivitas Terbanyak (Top Spending Breakdown) -->
-          <div class="px-5 pb-4">
-            <div class="flex items-center justify-between mb-2.5">
-              <h3 id="judulTopList" class="font-extrabold text-xs uppercase tracking-wider text-slate-700">🔥 Pengeluaran Terbanyak</h3>
-              <span class="text-[10px] text-slate-400 font-semibold">Berdasarkan total nominal</span>
-            </div>
-            <div id="listTopPengeluaran" class="space-y-2 max-h-[215px] overflow-y-auto pr-1"></div>
-          </div>
-        </div>
-
-        <!-- Bottom Bar -->
-        <div class="border-t border-slate-100 px-6 py-2.5 flex items-center justify-between bg-slate-50/70">
-          <button onclick="setMobileScreen(1)" class="text-slate-400 hover:text-[#1d8cf8] text-lg">🏠</button>
-          <button onclick="setMobileScreen(2)" class="text-slate-400 hover:text-[#1d8cf8] text-lg">🕒</button>
-          <button onclick="bukaModalTambah()" class="w-11 h-11 -mt-5 rounded-full bg-[#1d8cf8] hover:bg-blue-600 text-white text-2xl font-bold shadow-lg shadow-blue-500/40 flex items-center justify-center transition transform hover:scale-105">
-            +
-          </button>
-          <button onclick="bukaModalWallet()" class="text-slate-400 hover:text-[#1d8cf8] text-lg">💳</button>
-          <button onclick="setMobileScreen(3)" class="text-[#1d8cf8] text-lg">📊</button>
-        </div>
-      </section>
-
-    </div>
   </main>
 
-  <!-- =========================================================================
-       MODAL TAMBAH TRANSAKSI (+) DENGAN AUTO-KATEGORI & KALKULATOR 70/15/10/5
-       ========================================================================= -->
-  <div id="modalTambah" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-100 max-h-[92vh] overflow-y-auto">
+  <!-- Modal Tambah Transaksi -->
+  <div id="trxModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl p-6 shadow-xl animate-fade-in">
       <div class="flex items-center justify-between mb-4">
-        <div>
-          <h3 class="font-extrabold text-lg text-slate-900">Catat Transaksi Baru</h3>
-          <p class="text-[11px] text-slate-500">Kategori terdeteksi otomatis sesuai struktur Excel Anda</p>
-        </div>
-        <button onclick="tutupModalTambah()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-bold">&times;</button>
+        <h3 class="font-bold text-lg text-slate-900">Catat Transaksi Baru</h3>
+        <button onclick="closeModal()" class="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg">✕</button>
       </div>
 
-      <form id="formTransaksi" onsubmit="simpanTransaksi(event)" class="space-y-3.5 text-xs">
-        <div class="grid grid-cols-2 gap-2.5">
+      <form id="trxForm" onsubmit="submitTransaction(event)" class="space-y-4">
+        <!-- Switch Jenis Transaksi -->
+        <div class="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-xl">
+          <label class="cursor-pointer">
+            <input type="radio" name="jenis" value="Pengeluaran" checked onchange="updateCategoryOptions()" class="peer sr-only" />
+            <div class="text-center py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white transition">
+              Pengeluaran
+            </div>
+          </label>
+          <label class="cursor-pointer">
+            <input type="radio" name="jenis" value="Pemasukan" onchange="updateCategoryOptions()" class="peer sr-only" />
+            <div class="text-center py-2 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white transition">
+              Pemasukan
+            </div>
+          </label>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Tanggal</label>
-            <input id="txTanggal" type="date" required class="w-full border border-slate-300 rounded-xl px-3 py-2 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Tanggal</label>
+            <input type="date" id="inputTanggal" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900" />
           </div>
           <div>
-            <label class="block font-bold text-slate-700 mb-1">Sheet Bulan</label>
-            <input id="txSheet" type="text" readonly class="w-full bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-bold text-slate-600">
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Metode</label>
+            <select id="inputMetode" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900">
+              <option value="Tunai">Tunai</option>
+              <option value="Transfer Bank">Transfer Bank</option>
+              <option value="QRIS / E-Wallet">QRIS / E-Wallet</option>
+            </select>
           </div>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Apa yang kamu lakukan / Keterangan?</label>
-          <input id="txKeterangan" type="text" required oninput="deteksiKategoriOtomatis(this.value)" placeholder="Contoh: nasi ayam, bensin, kopi, gaji, dapat uang 5k..." class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 font-semibold focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
-          <div id="hintAutoKategori" class="text-[11px] text-[#1d8cf8] font-semibold mt-1">✨ Ketik keterangan, kategori akan dipilihkan otomatis</div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kategori</label>
+          <select id="inputKategori" required class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900"></select>
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Nominal (Rp)</label>
-          <input id="txNominal" type="number" min="1" required oninput="updateSimulasiAlokasi()" placeholder="Contoh: 15000" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-sm font-extrabold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nominal (Rp)</label>
+          <input type="number" id="inputNominal" min="1" required placeholder="Contoh: 50000" class="w-full px-3 py-2.5 text-base font-bold border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">Kategori Kolom Excel</label>
-          <select id="txKategori" onchange="updateSimulasiAlokasi()" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 font-bold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-[#1d8cf8]">
-            <optgroup label="📤 Uang Keluar (Pengeluaran)">
-              <option value="wajib">Wajib (Makan pokok, bensin, laundry, listrik)</option>
-              <option value="jajan">Jajan (Kopi, camilan, hiburan)</option>
-              <option value="bayarHutang">Bayar Hutang</option>
-              <option value="bayarTarget">Bayar Target (BPJS, langganan)</option>
-              <option value="pinjamTraktir">Pinjamkan / Traktir</option>
-            </optgroup>
-            <optgroup label="📥 Uang Masuk">
-              <option value="diskon">Diskon / Uang Bebas (Tanpa dibagi 70/15/10/5)</option>
-              <option value="harian">Uang Masuk Harian (Otomatis dibagi 70/15/10/5)</option>
-              <option value="bulanan">Uang Masuk Bulanan / Gaji (Otomatis dibagi 70/15/10/5)</option>
-            </optgroup>
-            <optgroup label="📈 Investasi & Hutang">
-              <option value="tabungan">Investasi — Tabungan (15%)</option>
-              <option value="skill">Investasi — Skill (10%)</option>
-              <option value="cadangan">Investasi — Cadangan (5%)</option>
-              <option value="hutang">Catat Hutang Baru</option>
-            </optgroup>
-          </select>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Catatan (Opsional)</label>
+          <input type="text" id="inputCatatan" placeholder="Contoh: Makan siang / Gaji bulanan" class="w-full px-3 py-2 text-sm border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-slate-900" />
         </div>
 
-        <!-- Kotak Simulasi Otomatis 70% / 15% / 10% / 5% (Muncul jika pilih Bulanan/Harian) -->
-        <div id="boxSimulasiAlokasi" class="hidden bg-sky-50 border border-sky-200 rounded-2xl p-3.5 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="font-extrabold text-[#0f5bb5] text-xs">📊 Pembagian Otomatis (70 / 15 / 10 / 5)</span>
-            <label class="inline-flex items-center gap-1.5 cursor-pointer">
-              <input id="chkAutoInvest" type="checkbox" checked class="rounded text-[#1d8cf8]">
-              <span class="text-[11px] font-bold text-slate-700">Catat baris investasi</span>
-            </label>
-          </div>
-          <div class="grid grid-cols-2 gap-2 text-[11px]">
-            <div class="bg-white p-2 rounded-xl border border-sky-100">
-              <div class="text-slate-500">Pokok / Keluar (70%)</div>
-              <div id="sim70" class="font-extrabold text-slate-900">Rp 0</div>
-            </div>
-            <div class="bg-white p-2 rounded-xl border border-emerald-100">
-              <div class="text-slate-500">Tabungan (15%)</div>
-              <div id="sim15" class="font-extrabold text-emerald-600">Rp 0</div>
-            </div>
-            <div class="bg-white p-2 rounded-xl border border-indigo-100">
-              <div class="text-slate-500">Skill (10%)</div>
-              <div id="sim10" class="font-extrabold text-indigo-600">Rp 0</div>
-            </div>
-            <div class="bg-white p-2 rounded-xl border border-amber-100">
-              <div class="text-slate-500">Cadangan (5%)</div>
-              <div id="sim5" class="font-extrabold text-amber-600">Rp 0</div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Info Jika Pilih Diskon / Uang Bebas -->
-        <div id="boxInfoBebas" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] text-emerald-800">
-          ✅ Masuk ke kolom <b>Diskon / Uang Bebas</b>: Saldo sisa Anda bertambah 100% tanpa mengurangi rasio 70% pengeluaran maupun target investasi 30%.
-        </div>
-
-        <div class="pt-2 flex gap-2">
-          <button type="button" onclick="tutupModalTambah()" class="flex-1 py-2.5 rounded-xl font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">Batal</button>
-          <button id="btnSubmitTx" type="submit" class="flex-1 py-2.5 rounded-xl font-extrabold bg-[#1d8cf8] hover:bg-blue-600 text-white shadow-md">Simpan Transaksi</button>
-        </div>
+        <button type="submit" id="btnSubmit" class="w-full py-3 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-sm rounded-xl shadow-sm transition">
+          Simpan ke Google Sheets
+        </button>
       </form>
     </div>
   </div>
 
-  <!-- =========================================================================
-       MODAL SALDO E-WALLET & BANK (DANA, OVO, SHOPEE, BRI, BPD, SEABANK)
-       ========================================================================= -->
-  <div id="modalWallet" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-extrabold text-lg text-slate-900">Mutasi E-Wallet & Bank</h3>
-        <button onclick="document.getElementById('modalWallet').classList.add('hidden')" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 font-bold">&times;</button>
-      </div>
-      <div id="gridWalletDetail" class="grid grid-cols-2 gap-2.5 text-xs mb-4"></div>
-      <button onclick="document.getElementById('modalWallet').classList.add('hidden')" class="w-full py-2.5 rounded-xl font-bold bg-[#1d8cf8] text-white text-xs">Tutup</button>
-    </div>
-  </div>
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-slate-900 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-lg"></div>
 
-  <!-- =========================================================================
-       MODAL PENGATURAN URL API GOOGLE SPREADSHEET
-       ========================================================================= -->
-  <div id="modalApi" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl">
-      <div class="flex items-center justify-between mb-3">
-        <h3 class="font-extrabold text-lg text-slate-900">Hubungkan API Google Spreadsheet</h3>
-        <button onclick="tutupModalApi()" class="text-slate-400 hover:text-slate-700 text-xl font-bold">&times;</button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed mb-3">
-        Tempelkan URL <b>Web App</b> hasil Deploy dari Google Apps Script (<code class="bg-slate-100 px-1.5 py-0.5 rounded">https://script.google.com/macros/s/.../exec</code>). URL disimpan otomatis di browser Anda.
-      </p>
-      <label class="block text-xs font-bold text-slate-700 mb-1">URL Web App Google Apps Script:</label>
-      <input id="inputApiUrl" type="url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="w-full border border-slate-300 rounded-xl px-3.5 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-[#1d8cf8] mb-4">
-      <div class="flex items-center justify-between gap-2">
-        <button onclick="resetApiUrl()" class="text-xs text-rose-600 hover:underline font-semibold">Reset ke Data Pratinjau</button>
-        <div class="flex gap-2">
-          <button onclick="tutupModalApi()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Batal</button>
-          <button onclick="simpanApiUrl()" class="px-4 py-2 rounded-xl text-xs font-extrabold bg-[#1d8cf8] text-white shadow">Simpan & Muat Data</button>
-        </div>
-      </div>
-    </div>
-  </div>
+  <script>
+    // URL Google Apps Script langsung tertanam (tanpa input di UI)
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxwslrmDmuDM_DISKkHBS4JNjf1hw7ksi8dAj6LlfVmsxWRuytnYZaMOeFFn3Kg5NYD/exec';
 
-<script>
-// ============================================================================
-// KONFIGURASI API (SENGAJA DIKOSONGKAN - ISI VIA TOMBOL "ATUR API" DI WEB)
-// ============================================================================
-const DEFAULT_API_URL = '';
+    let allTransactions = [];
+    let periodMode = 'monthly'; // 'monthly' | 'yearly' | 'all'
+    let trendChartInstance = null;
+    let categoryChartInstance = null;
 
-// Data Sampel dari file "Bulanan Diperbaiki.xlsx" agar langsung bisa dicoba sebelum API diisi
-const SAMPLE_SHEETS = {"2026-12": [{"tanggal": "", "keterangan": "deposito bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 243000.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "bpjs kesehatan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 102500.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "Gaji Bulanan", "bulanan": 2300000.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "investasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 345000.0, "skill": 207000.0, "cadangan": 138000.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "coca cola", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 4500.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "kentang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 18900.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "pajak", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 600.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "Kuota", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 40000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-27", "keterangan": "cicilan emas", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 193396.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-28", "keterangan": "Obat Rambut + pajak", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 269250.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-28", "keterangan": "Obat Rambut + Pajar", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 265250.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-28", "keterangan": "Pulsa", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 37051.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-29", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-29", "keterangan": "nasi geprek", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-30", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-01", "keterangan": "suka duka", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-01", "keterangan": "es teh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 3000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-01", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-02", "keterangan": "geprek", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-02", "keterangan": "paket ibu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 37000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-02", "keterangan": "widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 50400.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-03", "keterangan": "es teh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 3000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-03", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 1000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-03", "keterangan": "sate babi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-03", "keterangan": "donasi ogoh ogoh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 20000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "bultang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 10000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "pocari", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 7000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "coca cola", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 4000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "hotcream", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 26900.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "alfatisu b2g1", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 24400.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "larutan (3)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 24600.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "cap badak larutan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 5000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "larutan panjang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 7900.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "sedap kuah", "bulanan": 0.0, "harian": 0.0, "diskon": 2000.0, "wajib": 15900.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "sedap goreng", "bulanan": 0.0, "harian": 0.0, "diskon": 1900.0, "wajib": 15400.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "alfa tisu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-04", "keterangan": "coklqt panda", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 5000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-05", "keterangan": "alat cukur", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 148705.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "shopeefood - uang bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50057.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "potongan uang bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 5143.0, "wajib": 5143.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "potongan service km", "bulanan": 0.0, "harian": 0.0, "diskon": 200.0, "wajib": 200.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "potongan service harian", "bulanan": 0.0, "harian": 0.0, "diskon": 3600.0, "wajib": 3600.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "investasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 7509.0, "skill": 5006.0, "cadangan": 2503.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "parkir", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 2000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "nasi babi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-06", "keterangan": "uang ogoh ogoh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 15000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-07", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-08", "keterangan": "jajan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 6000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-12-08", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bri", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 7000.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}], "2026-11": [{"tanggal": "", "keterangan": "deposito bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 243000.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "bpjs kesehatan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 102500.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "Gaji Bulanan", "bulanan": 2300000.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "investasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 345000.0, "skill": 207000.0, "cadangan": 138000.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "top up dana(paket+obat rambut)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 500000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "uang bu ayu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 10000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-01", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-02", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-02", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 2000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-02", "keterangan": "baju", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 125000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-02", "keterangan": "uang keamanan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 60000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-03", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-03", "keterangan": "widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-03", "keterangan": "admin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 250.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-04", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-04", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 2000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-04", "keterangan": "kacang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "krupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 2000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "uang keamanan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 60000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "mie", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 16100.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "coca cola", "bulanan": 0.0, "harian": 0.0, "diskon": 1900.0, "wajib": 0.0, "jajan": 6400.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "sosis", "bulanan": 0.0, "harian": 0.0, "diskon": 200.0, "wajib": 0.0, "jajan": 9100.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-05", "keterangan": "pajak", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 500.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-06", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-06", "keterangan": "uang sampah", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-08", "keterangan": "kaos kaki", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 37000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-08", "keterangan": "nasi jinggo", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-09", "keterangan": "nasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-09", "keterangan": "bakwan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 2000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-09", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-09", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "jajan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 5000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "katembat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 9000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "galon", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 20000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 60000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-10", "keterangan": "admin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 250.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-11", "keterangan": "es", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 24000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-11", "keterangan": "skin care ibu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 80200.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-12", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-13", "keterangan": "coca cola", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 9000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-13", "keterangan": "keripik", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 9000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-13", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 40000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-13", "keterangan": "bakso", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 20000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-14", "keterangan": "kartu 3", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 30000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-14", "keterangan": "minum", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 9000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "air+pocari+sosis", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 20500.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "bensin widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 10000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "minum", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 9000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "es krim", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 35500.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "coklat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 12000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-15", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-17", "keterangan": "sempol", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 7000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-17", "keterangan": "basreng", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 2000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-17", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-17", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 40000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-18", "keterangan": "pelecing.", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-19", "keterangan": "teh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 3000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-19", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-20", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-20", "keterangan": "uang air", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 4000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-20", "keterangan": "air galon", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 20000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "cukur rambut", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "hadiah hari guru", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 21500.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "rinso", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "parkir", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 2000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 23000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "nasi ayam", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-22", "keterangan": "canang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 12000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-23", "keterangan": "tf widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 50000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-23", "keterangan": "pajak", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 400.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-24", "keterangan": "kertas coklat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 3000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-24", "keterangan": "latban", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 5000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-24", "keterangan": "jajan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 4000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-11-24", "keterangan": "es teh", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 3000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bri", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 7000.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}], "2026-10": [{"tanggal": "", "keterangan": "deposito bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 243000.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "bpjs kesehatan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 102500.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bpd", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 10000.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "Gaji Bulanan", "bulanan": 2300000.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "investasi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 345000.0, "skill": 207000.0, "cadangan": 138000.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "top up dana(paket+obat rambut)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 500000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "parfum", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 48500.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "susu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 8000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "nasi dan kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-03", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-04", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "tf widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 300000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 50000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "tum", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 2000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 2000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-05", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 2000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-07", "keterangan": "ayam geprek", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 9380.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-08", "keterangan": "pelecing", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-08", "keterangan": "coca cola", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 9000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-08", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-10", "keterangan": "cd fema (3 x 2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 74000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-10", "keterangan": "keranjang baju", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 71421.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-10", "keterangan": "baju fit (3)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 59525.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-10", "keterangan": "celana", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 64134.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-10", "keterangan": "parfum morris (2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 51656.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-11", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 19000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-11", "keterangan": "cukur", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-11", "keterangan": "galon", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 20000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-12", "keterangan": "buka emas", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 395000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-12", "keterangan": "cicilan emas", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 190396.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-12", "keterangan": "coca cola (2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 9000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-12", "keterangan": "saus", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 20000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "kelapa", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 38000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "semangka", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 12403.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "strobey", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 35000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "game", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 12000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "coklat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 12500.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "paket byang", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 40000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-13", "keterangan": "paket dewi", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 40000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 30000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "gacoan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 70000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "pajak", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 7000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "susu", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 5000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "air", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 3000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "vitamin c", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 6000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-18", "keterangan": "bensin.", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 30000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-20", "keterangan": "suka duka", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 80000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-20", "keterangan": "bensin", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 30000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-20", "keterangan": "xtrajos", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 6000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-21", "keterangan": "coca cola 2", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 9000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-21", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-21", "keterangan": "cimori", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 10000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-21", "keterangan": "kuota widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 40000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-22", "keterangan": "nasi 3", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-22", "keterangan": "jajan 5", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 5000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-23", "keterangan": "nasi (2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 12000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-23", "keterangan": "kerupuk", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 1000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-23", "keterangan": "tipat", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 8000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-23", "keterangan": "air", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 20000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-24", "keterangan": "nasi (2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 14000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-24", "keterangan": "uang widya", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 50000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-25", "keterangan": "galon", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 20000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-25", "keterangan": "laundry", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-27", "keterangan": "nasi (2)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-28", "keterangan": "nasi (3)", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 15000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-28", "keterangan": "jajan", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 5000.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-28", "keterangan": "uang upacara", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 25000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-29", "keterangan": "uang ke siswa", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 25000.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-29", "keterangan": "es krim jilato", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "2026-10-30", "keterangan": "nasi 2", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 10000.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 0.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}, {"tanggal": "", "keterangan": "admin bri", "bulanan": 0.0, "harian": 0.0, "diskon": 0.0, "wajib": 0.0, "jajan": 0.0, "bayarHutang": 0.0, "bayarTarget": 0.0, "pinjamTraktir": 0.0, "hutang": 0.0, "tabungan": 0.0, "skill": 0.0, "cadangan": 0.0, "danaMsk": 0.0, "danaKlr": 0.0, "ovoMsk": 0.0, "ovoKlr": 0.0, "shopeeMsk": 0.0, "shopeeKlr": 0.0, "briMsk": 0.0, "briKlr": 7000.0, "bpdMsk": 0.0, "bpdKlr": 0.0, "indraMsk": 0.0, "seaMsk": 0.0, "seaKlr": 0.0}]};
-
-let STATE = {
-  apiUrl: localStorage.getItem('kadek_keuangan_api_url') || DEFAULT_API_URL,
-  sheetsMap: {},
-  availableSheets: [],
-  activeSheet: '2026-12',
-  kategoriFilter: 'ALL',
-  search: '',
-  modeLaporan: 'keluar', // 'keluar' atau 'masuk'
-  charts: {}
-};
-
-// ============================================================================
-// UTILITAS FORMAT & KALKULASI RUMUS EXCEL
-// ============================================================================
-function formatRp(num) {
-  return 'Rp ' + Math.round(num || 0).toLocaleString('id-ID');
-}
-
-function escapeHtml(str) {
-  return String(str ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-}
-
-function hitungRingkasan(rows) {
-  let bulanan = 0, harian = 0, diskon = 0;
-  let wajib = 0, jajan = 0, bayarHutang = 0, bayarTarget = 0, pinjamTraktir = 0;
-  let hutang = 0, tabungan = 0, skill = 0, cadangan = 0;
-  let danaMsk = 0, danaKlr = 0, ovoMsk = 0, ovoKlr = 0, shopeeMsk = 0, shopeeKlr = 0;
-  let briMsk = 0, briKlr = 0, bpdMsk = 0, bpdKlr = 0, indraMsk = 0, seaMsk = 0, seaKlr = 0;
-
-  rows.forEach(r => {
-    bulanan += Number(r.bulanan || 0);
-    harian += Number(r.harian || 0);
-    diskon += Number(r.diskon || 0);
-    wajib += Number(r.wajib || 0);
-    jajan += Number(r.jajan || 0);
-    bayarHutang += Number(r.bayarHutang || 0);
-    bayarTarget += Number(r.bayarTarget || 0);
-    pinjamTraktir += Number(r.pinjamTraktir || 0);
-    hutang += Number(r.hutang || 0);
-    tabungan += Number(r.tabungan || 0);
-    skill += Number(r.skill || 0);
-    cadangan += Number(r.cadangan || 0);
-    danaMsk += Number(r.danaMsk || 0); danaKlr += Number(r.danaKlr || 0);
-    ovoMsk += Number(r.ovoMsk || 0); ovoKlr += Number(r.ovoKlr || 0);
-    shopeeMsk += Number(r.shopeeMsk || 0); shopeeKlr += Number(r.shopeeKlr || 0);
-    briMsk += Number(r.briMsk || 0); briKlr += Number(r.briKlr || 0);
-    bpdMsk += Number(r.bpdMsk || 0); bpdKlr += Number(r.bpdKlr || 0);
-    indraMsk += Number(r.indraMsk || 0);
-    seaMsk += Number(r.seaMsk || 0); seaKlr += Number(r.seaKlr || 0);
-  });
-
-  // Mengikuti rumus persis di sheet "2026" Excel Anda:
-  // Masuk Basis (C3) = Bulanan + Harian
-  const masukBasis = bulanan + harian;
-  // Keluar Bersih (D3) = SUM(Wajib..Pinjamkan) - Diskon
-  const keluarKotor = wajib + jajan + bayarHutang + bayarTarget + pinjamTraktir;
-  const keluarBersih = keluarKotor - diskon;
-  // Investasi (E3) = Tabungan + Skill + Cadangan
-  const totalInvestasi = tabungan + skill + cadangan;
-  // Sisa Uang (F3) = MasukBasis - (KeluarBersih + Investasi)
-  const sisaUang = masukBasis - (keluarBersih + totalInvestasi);
-
-  // Target ideal 70% pengeluaran & 30% investasi dari MasukBasis
-  const targetPokok70 = masukBasis * 0.70;
-  const targetInvest30 = masukBasis * 0.30;
-  const rasioKeluar = masukBasis > 0 ? (keluarBersih / masukBasis) * 100 : 0;
-
-  return {
-    bulanan, harian, diskon, masukBasis,
-    wajib, jajan, bayarHutang, bayarTarget, pinjamTraktir,
-    keluarKotor, keluarBersih,
-    hutang, tabungan, skill, cadangan, totalInvestasi,
-    sisaUang, targetPokok70, targetInvest30, rasioKeluar,
-    wallets: {
-      Dana: danaMsk - danaKlr,
-      OVO: ovoMsk - ovoKlr,
-      ShopeePay: shopeeMsk - shopeeKlr,
-      BRI: briMsk - briKlr,
-      BPD: bpdMsk - bpdKlr,
-      SeaBank: seaMsk - seaKlr,
-      Indra: indraMsk
-    }
-  };
-}
-
-// ============================================================================
-// EKSTRAK DAFTAR ITEM TRANSAKSI UNTUK DITAMPILKAN DI LIST
-// ============================================================================
-function parseTransaksiItems(rows) {
-  const items = [];
-  rows.forEach((r, idx) => {
-    const ket = r.keterangan || 'Transaksi';
-    const tgl = r.tanggal || '-';
-
-    const pushItem = (tipe, kategori, labelKat, nominal, warna, ikon) => {
-      if (nominal > 0) {
-        items.push({ idx, tanggal: tgl, keterangan: ket, tipe, kategori, labelKat, nominal, warna, ikon });
-      }
+    const CATEGORIES = {
+      Pengeluaran: ['Makan & Minum', 'Transportasi', 'Belanja Harian', 'Tagihan & Utilitas', 'Kesehatan', 'Pendidikan', 'Hiburan', 'Sedekah / Sosial', 'Lainnya'],
+      Pemasukan: ['Gaji Utama', 'Tunjangan / Sertifikasi', 'Bonus / Freelance', 'Hasil Usaha', 'Investasi', 'Lainnya']
     };
 
-    pushItem('masuk', 'bulanan', 'Gaji Bulanan', r.bulanan, 'emerald', '💰');
-    pushItem('masuk', 'harian', 'Masuk Harian', r.harian, 'emerald', '💵');
-    pushItem('masuk', 'diskon', 'Diskon / Bebas', r.diskon, 'teal', '🎁');
+    const CHART_COLORS = ['#0f172a', '#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#64748b'];
 
-    pushItem('keluar', 'wajib', 'Wajib', r.wajib, 'blue', '🍚');
-    pushItem('keluar', 'jajan', 'Jajan', r.jajan, 'amber', '☕');
-    pushItem('keluar', 'bayarHutang', 'Bayar Hutang', r.bayarHutang, 'rose', '🧾');
-    pushItem('keluar', 'bayarTarget', 'Bayar Target', r.bayarTarget, 'indigo', '🎯');
-    pushItem('keluar', 'pinjamTraktir', 'Pinjam/Traktir', r.pinjamTraktir, 'purple', '🤝');
+    // Inisialisasi awal
+    document.addEventListener('DOMContentLoaded', () => {
+      initDateControls();
+      updateCategoryOptions();
+      fetchData();
+    });
 
-    pushItem('invest', 'tabungan', 'Tabungan (15%)', r.tabungan, 'emerald', '🏦');
-    pushItem('invest', 'skill', 'Skill (10%)', r.skill, 'sky', '📚');
-    pushItem('invest', 'cadangan', 'Cadangan (5%)', r.cadangan, 'cyan', '🛡️');
-  });
-  return items.reverse(); // Terbaru di atas
-}
+    function initDateControls() {
+      const now = new Date();
+      document.getElementById('selectMonth').value = now.getMonth();
+      document.getElementById('inputTanggal').value = now.toISOString().split('T')[0];
 
-// ============================================================================
-// DETEKSI KATEGORI OTOMATIS BERDASARKAN RIWAYAT KATA KUNCI DI EXCEL ANDA
-// ============================================================================
-function deteksiKategoriOtomatis(text) {
-  const q = text.toLowerCase();
-  const sel = document.getElementById('txKategori');
-  const hint = document.getElementById('hintAutoKategori');
-  if (!q.trim()) return;
-
-  const rules = [
-    { kat: 'bulanan', label: 'Uang Masuk Bulanan (70/15/10/5)', words: ['gaji', 'bulanan', 'honor', 'sertifikasi'] },
-    { kat: 'diskon', label: 'Diskon / Uang Bebas (Tanpa dibagi)', words: ['diskon', 'cashback', 'bebas', 'dapat uang', 'nemu', 'bonus kecil', 'kembalian'] },
-    { kat: 'harian', label: 'Uang Masuk Harian (70/15/10/5)', words: ['harian', 'freelance', 'jual', 'masuk'] },
-    { kat: 'jajan', label: 'Jajan', words: ['kopi', 'es teh', 'coca cola', 'kerupuk', 'sosis', 'jajan', 'snack', 'bakso', 'mie', 'coklat', 'nonton', 'bioskop'] },
-    { kat: 'bayarTarget', label: 'Bayar Target', words: ['bpjs', 'sampah', 'target', 'langganan', 'wifi', 'listrik', 'air'] },
-    { kat: 'bayarHutang', label: 'Bayar Hutang', words: ['bayar hutang', 'cicilan', 'lunas'] },
-    { kat: 'pinjamTraktir', label: 'Pinjamkan / Traktir', words: ['pinjam', 'traktir', 'tf ', 'transfer', 'bu ayu', 'widya'] },
-    { kat: 'wajib', label: 'Wajib', words: ['nasi', 'tipat', 'bensin', 'pertalite', 'pertamax', 'laundry', 'canang', 'keamanan', 'baju', 'obat', 'paket', 'kuota', 'makan'] }
-  ];
-
-  for (const rule of rules) {
-    if (rule.words.some(w => q.includes(w))) {
-      sel.value = rule.kat;
-      hint.innerHTML = `✨ Terdeteksi otomatis: <b>${rule.label}</b>`;
-      updateSimulasiAlokasi();
-      return;
-    }
-  }
-}
-
-function updateSimulasiAlokasi() {
-  const kat = document.getElementById('txKategori').value;
-  const nom = Number(document.getElementById('txNominal').value || 0);
-  const boxSim = document.getElementById('boxSimulasiAlokasi');
-  const boxBebas = document.getElementById('boxInfoBebas');
-
-  if (kat === 'bulanan' || kat === 'harian') {
-    boxSim.classList.remove('hidden');
-    boxBebas.classList.add('hidden');
-    document.getElementById('sim70').textContent = formatRp(nom * 0.70);
-    document.getElementById('sim15').textContent = formatRp(nom * 0.15);
-    document.getElementById('sim10').textContent = formatRp(nom * 0.10);
-    document.getElementById('sim5').textContent = formatRp(nom * 0.05);
-  } else if (kat === 'diskon') {
-    boxSim.classList.add('hidden');
-    boxBebas.classList.remove('hidden');
-  } else {
-    boxSim.classList.add('hidden');
-    boxBebas.classList.add('hidden');
-  }
-}
-
-// ============================================================================
-// MUAT DATA DARI GOOGLE APPS SCRIPT ATAU PRATINJAU LOKAL
-// ============================================================================
-async function muatData(manual = false) {
-  const badge = document.getElementById('statusKoneksi');
-  const banner = document.getElementById('bannerPreview');
-
-  if (!STATE.apiUrl) {
-    STATE.sheetsMap = JSON.parse(JSON.stringify(SAMPLE_SHEETS));
-    STATE.availableSheets = Object.keys(STATE.sheetsMap);
-    if (!STATE.availableSheets.includes(STATE.activeSheet)) {
-      STATE.activeSheet = STATE.availableSheets[0];
-    }
-    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200';
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-500"></span><span>Mode Pratinjau</span>`;
-    banner.classList.remove('hidden');
-    isiDropdownBulan();
-    renderAll();
-    return;
-  }
-
-  badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200';
-  badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-500 animate-ping"></span><span>Menyinkronkan...</span>`;
-
-  try {
-    const res = await fetch(STATE.apiUrl);
-    const json = await res.json();
-    if (!json.ok) throw new Error(json.error || 'Respons API tidak valid');
-
-    STATE.sheetsMap = json.sheets || {};
-    STATE.availableSheets = Object.keys(STATE.sheetsMap);
-    if (!STATE.availableSheets.includes(STATE.activeSheet)) {
-      STATE.activeSheet = json.defaultSheet || STATE.availableSheets[0];
+      const yearSelect = document.getElementById('selectYear');
+      const currentYear = now.getFullYear();
+      for (let y = currentYear + 1; y >= currentYear - 5; y--) {
+        const opt = document.createElement('option');
+        opt.value = y;
+        opt.textContent = y;
+        if (y === currentYear) opt.selected = true;
+        yearSelect.appendChild(opt);
+      }
     }
 
-    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200';
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Terhubung Spreadsheet</span>`;
-    banner.classList.add('hidden');
-    isiDropdownBulan();
-    renderAll();
-  } catch (err) {
-    badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200';
-    badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span><span>Gagal Koneksi API</span>`;
-    if (manual) alert('Gagal mengambil data Spreadsheet:\n' + err.message);
-  }
-}
-
-function isiDropdownBulan() {
-  const sel = document.getElementById('selectBulan');
-  sel.innerHTML = STATE.availableSheets.map(s =>
-    `<option value="${escapeHtml(s)}" ${s === STATE.activeSheet ? 'selected' : ''}>📅 ${escapeHtml(s)}</option>`
-  ).join('');
-}
-
-function gantiBulan(sheetName) {
-  STATE.activeSheet = sheetName;
-  STATE.kategoriFilter = 'ALL';
-  renderAll();
-}
-
-// ============================================================================
-// RENDER 3 PANEL UTAMA
-// ============================================================================
-function renderAll() {
-  const rows = STATE.sheetsMap[STATE.activeSheet] || [];
-  const sum = hitungRingkasan(rows);
-  const allItems = parseTransaksiItems(rows);
-
-  // Update Label Periode
-  document.getElementById('badgePeriodeTengah').textContent = '📅 ' + STATE.activeSheet;
-  document.getElementById('badgePeriodeKanan').textContent = '📅 ' + STATE.activeSheet;
-
-  // --- PANEL 1: KPI & 3 LINGKARAN ANGGARAN ---
-  document.getElementById('kpiSisaUang').textContent = formatRp(sum.sisaUang);
-  document.getElementById('kpiPemasukan').textContent = formatRp(sum.masukBasis);
-  document.getElementById('subInfoDiskon').textContent = `+Diskon/Bebas: ${formatRp(sum.diskon)}`;
-  document.getElementById('kpiPengeluaran').textContent = formatRp(sum.keluarBersih);
-  document.getElementById('infoTargetInvestasi').textContent = `Investasi: ${formatRp(sum.totalInvestasi)}`;
-
-  const statusEl = document.getElementById('subInfoStatusBoros');
-  if (sum.masukBasis === 0) {
-    statusEl.textContent = 'ℹ️ Belum ada pemasukan';
-    statusEl.className = 'text-[10px] font-bold text-slate-400 mt-0.5';
-  } else if (sum.rasioKeluar <= 70) {
-    statusEl.textContent = `✅ Ideal (${sum.rasioKeluar.toFixed(0)}% dari 70%)`;
-    statusEl.className = 'text-[10px] font-bold text-emerald-600 mt-0.5';
-  } else if (sum.rasioKeluar <= 80) {
-    statusEl.textContent = `⚠️ Hampir Boros (${sum.rasioKeluar.toFixed(0)}%)`;
-    statusEl.className = 'text-[10px] font-bold text-amber-600 mt-0.5';
-  } else {
-    statusEl.textContent = `❌ Boros (${sum.rasioKeluar.toFixed(0)}% > 70%)`;
-    statusEl.className = 'text-[10px] font-bold text-rose-600 mt-0.5';
-  }
-
-  // Persentase untuk 3 Lingkaran Progress
-  const pctWajib = sum.masukBasis > 0 ? Math.min(100, Math.round((sum.wajib / sum.masukBasis) * 100)) : 0;
-  const pctJajan = sum.masukBasis > 0 ? Math.min(100, Math.round((sum.jajan / sum.masukBasis) * 100)) : 0;
-  const pctInvest = sum.masukBasis > 0 ? Math.min(100, Math.round((sum.totalInvestasi / sum.masukBasis) * 100)) : 0;
-
-  document.getElementById('lblRingWajib').textContent = `${pctWajib}%`;
-  document.getElementById('lblRingJajan').textContent = `${pctJajan}%`;
-  document.getElementById('lblRingInvestasi').textContent = `${pctInvest}% / 30%`;
-
-  renderMiniRing('ringWajib', pctWajib, '#1d8cf8');
-  renderMiniRing('ringJajan', pctJajan, '#f59e0b');
-  renderMiniRing('ringInvestasi', Math.min(100, Math.round((pctInvest / 30) * 100)), '#10b981');
-
-  // List Mini 4 Transaksi Terakhir di Panel 1
-  const miniList = allItems.slice(0, 4);
-  document.getElementById('listTransaksiMini').innerHTML = miniList.map(item => renderRowTx(item)).join('') ||
-    `<div class="text-center text-xs text-slate-400 py-6">Belum ada transaksi di sheet ini.</div>`;
-
-  // --- PANEL 2: FILTER PILLS & DAFTAR TRANSAKSI LENGKAP ---
-  const kategoriOptions = [
-    { id: 'ALL', label: 'Semua' },
-    { id: 'wajib', label: 'Wajib' },
-    { id: 'jajan', label: 'Jajan' },
-    { id: 'pinjamTraktir', label: 'Pinjam/Traktir' },
-    { id: 'bayarTarget', label: 'Target' },
-    { id: 'bayarHutang', label: 'Hutang' },
-    { id: 'masuk', label: 'Pemasukan' },
-    { id: 'invest', label: 'Investasi' }
-  ];
-
-  document.getElementById('pillsKategori').innerHTML = kategoriOptions.map(k => {
-    const active = STATE.kategoriFilter === k.id;
-    return `<button onclick="STATE.kategoriFilter='${k.id}'; renderAll()" class="px-3 py-1.5 rounded-xl text-[11px] font-bold whitespace-nowrap transition ${active ? 'bg-[#1d8cf8] text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">${k.label}</button>`;
-  }).join('');
-
-  const q = STATE.search.toLowerCase();
-  const filteredItems = allItems.filter(it => {
-    const matchSearch = !q || it.keterangan.toLowerCase().includes(q) || it.labelKat.toLowerCase().includes(q);
-    const matchKat = STATE.kategoriFilter === 'ALL' ||
-      (STATE.kategoriFilter === 'masuk' && it.tipe === 'masuk') ||
-      (STATE.kategoriFilter === 'invest' && it.tipe === 'invest') ||
-      it.kategori === STATE.kategoriFilter;
-    return matchSearch && matchKat;
-  });
-
-  document.getElementById('countTxFiltered').textContent = `${filteredItems.length} transaksi`;
-  document.getElementById('listTransaksiFull').innerHTML = filteredItems.map(item => renderRowTx(item)).join('') ||
-    `<div class="text-center text-xs text-slate-400 py-10">Tidak ada transaksi yang cocok.</div>`;
-
-  // --- PANEL 3: LAPORAN PIE CHART & TOP PENGELUARAN TERBANYAK ---
-  renderLaporanPanel(sum, allItems);
-}
-
-function renderRowTx(item) {
-  const isPositive = item.tipe === 'masuk';
-  const sign = isPositive ? '+' : (item.tipe === 'invest' ? '→' : '-');
-  const colorNominal = isPositive ? 'text-emerald-600' : (item.tipe === 'invest' ? 'text-sky-600' : 'text-rose-500');
-
-  return `
-    <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50/70 hover:bg-sky-50/60 border border-slate-100 transition">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-xl bg-[#1d8cf8]/10 text-[#1d8cf8] flex items-center justify-center text-lg shrink-0">
-          ${item.ikon}
-        </div>
-        <div class="min-w-0">
-          <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(item.keterangan)}</div>
-          <div class="text-[10px] text-slate-400 font-medium">${escapeHtml(item.tanggal)} • <span class="text-slate-600 font-semibold">${escapeHtml(item.labelKat)}</span></div>
-        </div>
-      </div>
-      <div class="font-extrabold text-xs ${colorNominal} whitespace-nowrap ml-2">
-        ${sign} ${Math.round(item.nominal).toLocaleString('id-ID')}
-      </div>
-    </div>
-  `;
-}
-
-function renderMiniRing(canvasId, pct, color) {
-  const ctx = document.getElementById(canvasId);
-  if (!ctx) return;
-  if (STATE.charts[canvasId]) STATE.charts[canvasId].destroy();
-
-  STATE.charts[canvasId] = new Chart(ctx, {
-    type: 'doughnut',
-    data: {
-      datasets: [{
-        data: [pct, Math.max(0, 100 - pct)],
-        backgroundColor: [color, '#e2e8f0'],
-        borderWidth: 0
-      }]
-    },
-    options: {
-      cutout: '74%',
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: { legend: { display: false }, tooltip: { enabled: false } }
+    function updateCategoryOptions() {
+      const jenis = document.querySelector('input[name="jenis"]:checked').value;
+      const select = document.getElementById('inputKategori');
+      select.innerHTML = CATEGORIES[jenis].map(c => `<option value="${c}">${c}</option>`).join('');
     }
-  });
-}
 
-function setModeLaporan(mode) {
-  STATE.modeLaporan = mode;
-  const btnM = document.getElementById('btnModeMasuk');
-  const btnK = document.getElementById('btnModeKeluar');
-  if (mode === 'masuk') {
-    btnM.className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-[#1d8cf8] shadow-sm transition';
-    btnK.className = 'py-1.5 rounded-lg text-xs font-bold text-white transition';
-    document.getElementById('judulTopList').textContent = '💰 Sumber Pemasukan & Alokasi';
-  } else {
-    btnK.className = 'py-1.5 rounded-lg text-xs font-extrabold bg-white text-[#1d8cf8] shadow-sm transition';
-    btnM.className = 'py-1.5 rounded-lg text-xs font-bold text-white transition';
-    document.getElementById('judulTopList').textContent = '🔥 Pengeluaran Terbanyak';
-  }
-  renderAll();
-}
+    function setPeriodMode(mode) {
+      periodMode = mode;
+      ['monthly', 'yearly', 'all'].forEach(m => {
+        const btn = document.getElementById(`tab-${m}`);
+        if (m === mode) {
+          btn.className = 'flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-white text-slate-900 shadow-sm transition';
+        } else {
+          btn.className = 'flex-1 sm:flex-none px-4 py-1.5 text-xs sm:text-sm font-semibold rounded-lg text-slate-600 hover:text-slate-900 transition';
+        }
+      });
 
-function renderLaporanPanel(sum, allItems) {
-  let slices = [];
-  if (STATE.modeLaporan === 'keluar') {
-    slices = [
-      { label: 'Wajib', val: sum.wajib, color: '#1d8cf8' },
-      { label: 'Jajan', val: sum.jajan, color: '#f43f5e' },
-      { label: 'Pinjam/Traktir', val: sum.pinjamTraktir, color: '#f59e0b' },
-      { label: 'Bayar Target', val: sum.bayarTarget, color: '#10b981' },
-      { label: 'Bayar Hutang', val: sum.bayarHutang, color: '#8b5cf6' }
-    ].filter(s => s.val > 0);
-  } else {
-    slices = [
-      { label: 'Gaji Bulanan', val: sum.bulanan, color: '#1d8cf8' },
-      { label: 'Masuk Harian', val: sum.harian, color: '#10b981' },
-      { label: 'Diskon / Bebas', val: sum.diskon, color: '#f59e0b' }
-    ].filter(s => s.val > 0);
-  }
+      const monthEl = document.getElementById('selectMonth');
+      const yearEl = document.getElementById('selectYear');
+      if (mode === 'monthly') {
+        monthEl.classList.remove('hidden');
+        yearEl.classList.remove('hidden');
+      } else if (mode === 'yearly') {
+        monthEl.classList.add('hidden');
+        yearEl.classList.remove('hidden');
+      } else {
+        monthEl.classList.add('hidden');
+        yearEl.classList.add('hidden');
+      }
 
-  const totalSlice = slices.reduce((a, b) => a + b.val, 0);
-  const legendEl = document.getElementById('legendLaporan');
-  legendEl.innerHTML = slices.map(s => {
-    const p = totalSlice > 0 ? Math.round((s.val / totalSlice) * 100) : 0;
-    return `
-      <div class="flex items-center justify-between">
-        <div class="flex items-center gap-1.5 min-w-0">
-          <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${s.color}"></span>
-          <span class="text-slate-700 font-semibold truncate">${s.label}</span>
-        </div>
-        <span class="font-extrabold text-slate-900 ml-1">${p}%</span>
-      </div>
-    `;
-  }).join('') || `<div class="text-slate-400 text-[11px]">Belum ada data</div>`;
+      renderDashboard();
+    }
 
-  const ctx = document.getElementById('pieLaporan');
-  if (ctx) {
-    if (STATE.charts.pieLaporan) STATE.charts.pieLaporan.destroy();
-    STATE.charts.pieLaporan = new Chart(ctx, {
-      type: 'pie',
-      data: {
-        labels: slices.map(s => s.label),
-        datasets: [{
-          data: slices.length ? slices.map(s => s.val) : [1],
-          backgroundColor: slices.length ? slices.map(s => s.color) : ['#e2e8f0'],
-          borderWidth: 2,
-          borderColor: '#ffffff'
-        }]
-      },
-      options: {
-        responsive: true,
-        maintainAspectRatio: false,
-        plugins: {
-          legend: { display: false },
-          tooltip: {
-            callbacks: {
-              label: (c) => slices.length ? `${c.label}: ${formatRp(c.raw)}` : 'Kosong'
-            }
+    async function fetchData() {
+      const icon = document.getElementById('iconRefresh');
+      icon.classList.add('animate-spin');
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        if (json.status === 'success') {
+          allTransactions = json.data || [];
+          renderDashboard();
+        } else {
+          showToast('Gagal memuat data: ' + json.message);
+        }
+      } catch (err) {
+        showToast('Koneksi gagal. Pastikan deployment Apps Script aktif.');
+      } finally {
+        icon.classList.remove('animate-spin');
+        document.getElementById('loadingState').classList.add('hidden');
+      }
+    }
+
+    function getFilteredTransactions() {
+      const selMonth = parseInt(document.getElementById('selectMonth').value);
+      const selYear = parseInt(document.getElementById('selectYear').value);
+
+      return allTransactions.filter(t => {
+        if (!t.tanggal) return false;
+        const parts = t.tanggal.split('-');
+        const y = parseInt(parts[0]);
+        const m = parseInt(parts[1]) - 1;
+
+        if (periodMode === 'monthly') return y === selYear && m === selMonth;
+        if (periodMode === 'yearly') return y === selYear;
+        return true; // 'all'
+      });
+    }
+
+    function renderDashboard() {
+      const periodData = getFilteredTransactions();
+      const typeFilter = document.getElementById('filterType').value;
+      const keyword = document.getElementById('searchInput').value.toLowerCase().trim();
+
+      // Hitung KPI
+      let income = 0, expense = 0, incCount = 0, expCount = 0;
+      periodData.forEach(t => {
+        if (t.jenis === 'Pemasukan') {
+          income += t.nominal;
+          incCount++;
+        } else {
+          expense += t.nominal;
+          expCount++;
+        }
+      });
+
+      const balance = income - expense;
+      const savingRate = income > 0 ? Math.round(((income - expense) / income) * 100) : 0;
+
+      document.getElementById('kpiIncome').textContent = formatRupiah(income);
+      document.getElementById('kpiIncomeCount').textContent = `${incCount} transaksi`;
+      document.getElementById('kpiExpense').textContent = formatRupiah(expense);
+      document.getElementById('kpiExpenseCount').textContent = `${expCount} transaksi`;
+
+      const balEl = document.getElementById('kpiBalance');
+      balEl.textContent = formatRupiah(balance);
+      balEl.className = `text-lg sm:text-2xl font-bold truncate ${balance >= 0 ? 'text-slate-900' : 'text-rose-600'}`;
+
+      const rateEl = document.getElementById('kpiSavingRate');
+      rateEl.textContent = `${savingRate}%`;
+      rateEl.className = `text-lg sm:text-2xl font-bold ${savingRate >= 20 ? 'text-emerald-600' : (savingRate > 0 ? 'text-indigo-600' : 'text-rose-600')}`;
+
+      const monthNames = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+      const selMonth = parseInt(document.getElementById('selectMonth').value);
+      const selYear = parseInt(document.getElementById('selectYear').value);
+      document.getElementById('kpiPeriodLabel').textContent =
+        periodMode === 'monthly' ? `${monthNames[selMonth]} ${selYear}` :
+        periodMode === 'yearly' ? `Tahun ${selYear}` : 'Semua Waktu';
+
+      // Render Grafik
+      renderTrendChart(periodData, selMonth, selYear);
+      renderCategoryChart(periodData);
+
+      // Filter Tabel Riwayat
+      const listData = periodData.filter(t => {
+        const matchType = typeFilter === 'ALL' || t.jenis === typeFilter;
+        const matchKey = !keyword ||
+          t.kategori.toLowerCase().includes(keyword) ||
+          t.catatan.toLowerCase().includes(keyword) ||
+          t.metode.toLowerCase().includes(keyword);
+        return matchType && matchKey;
+      });
+
+      renderTransactionsList(listData);
+    }
+
+    function renderTrendChart(data, selMonth, selYear) {
+      const ctx = document.getElementById('trendChart').getContext('2d');
+      if (trendChartInstance) trendChartInstance.destroy();
+
+      let labels = [], incSeries = [], expSeries = [];
+
+      if (periodMode === 'monthly') {
+        document.getElementById('trendSubtitle').textContent = 'Arus kas harian pada bulan terpilih';
+        const daysInMonth = new Date(selYear, selMonth + 1, 0).getDate();
+        for (let d = 1; d <= daysInMonth; d++) {
+          labels.push(String(d));
+          incSeries.push(0);
+          expSeries.push(0);
+        }
+        data.forEach(t => {
+          const day = parseInt(t.tanggal.split('-')[2]);
+          if (day >= 1 && day <= daysInMonth) {
+            if (t.jenis === 'Pemasukan') incSeries[day - 1] += t.nominal;
+            else expSeries[day - 1] += t.nominal;
+          }
+        });
+      } else if (periodMode === 'yearly') {
+        document.getElementById('trendSubtitle').textContent = `Perbandingan bulanan sepanjang tahun ${selYear}`;
+        labels = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+        incSeries = new Array(12).fill(0);
+        expSeries = new Array(12).fill(0);
+        data.forEach(t => {
+          const m = parseInt(t.tanggal.split('-')[1]) - 1;
+          if (m >= 0 && m < 12) {
+            if (t.jenis === 'Pemasukan') incSeries[m] += t.nominal;
+            else expSeries[m] += t.nominal;
+          }
+        });
+      } else {
+        document.getElementById('trendSubtitle').textContent = 'Perbandingan tahunan seluruh riwayat';
+        const yearMap = {};
+        data.forEach(t => {
+          const y = t.tanggal.split('-')[0];
+          if (!yearMap[y]) yearMap[y] = { inc: 0, exp: 0 };
+          if (t.jenis === 'Pemasukan') yearMap[y].inc += t.nominal;
+          else yearMap[y].exp += t.nominal;
+        });
+        labels = Object.keys(yearMap).sort();
+        incSeries = labels.map(y => yearMap[y].inc);
+        expSeries = labels.map(y => yearMap[y].exp);
+      }
+
+      trendChartInstance = new Chart(ctx, {
+        type: 'bar',
+        data: {
+          labels,
+          datasets: [
+            { label: 'Pemasukan', data: incSeries, backgroundColor: '#10b981', borderRadius: 6 },
+            { label: 'Pengeluaran', data: expSeries, backgroundColor: '#f43f5e', borderRadius: 6 }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } } },
+          scales: {
+            x: { grid: { display: false }, ticks: { font: { size: 10 } } },
+            y: { border: { display: false }, ticks: { font: { size: 10 }, callback: v => v >= 1000000 ? (v/1000000)+'jt' : (v >= 1000 ? (v/1000)+'rb' : v) } }
           }
         }
-      }
-    });
-  }
-
-  // Agregasi Pengeluaran Terbanyak berdasarkan Keterangan yang sama (misal: semua "bensin" dijumlahkan)
-  const targetTipe = STATE.modeLaporan === 'keluar' ? 'keluar' : 'masuk';
-  const grouped = {};
-  allItems.filter(it => it.tipe === targetTipe).forEach(it => {
-    const key = it.keterangan.toLowerCase().trim();
-    if (!grouped[key]) {
-      grouped[key] = { nama: it.keterangan, total: 0, count: 0, kat: it.labelKat, ikon: it.ikon };
-    }
-    grouped[key].total += it.nominal;
-    grouped[key].count += 1;
-  });
-
-  const topList = Object.values(grouped).sort((a, b) => b.total - a.total).slice(0, 6);
-  document.getElementById('listTopPengeluaran').innerHTML = topList.map((g, i) => `
-    <div class="flex items-center justify-between p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-6 h-6 rounded-lg bg-[#1d8cf8] text-white font-extrabold text-[11px] flex items-center justify-center shrink-0">${i + 1}</span>
-        <div class="min-w-0">
-          <div class="font-bold text-xs text-slate-900 truncate">${escapeHtml(g.nama)}</div>
-          <div class="text-[10px] text-slate-500">${escapeHtml(g.kat)} • <b>${g.count}x</b> transaksi</div>
-        </div>
-      </div>
-      <div class="font-extrabold text-xs ${targetTipe === 'keluar' ? 'text-rose-600' : 'text-emerald-600'} whitespace-nowrap ml-2">
-        ${formatRp(g.total)}
-      </div>
-    </div>
-  `).join('') || `<div class="text-center text-xs text-slate-400 py-6">Belum ada data untuk diringkas.</div>`;
-}
-
-// ============================================================================
-// MOBILE SCREEN SWITCHER & MODALS
-// ============================================================================
-function setMobileScreen(num) {
-  [1, 2, 3].forEach(n => {
-    const panel = document.getElementById('panel-' + n);
-    const tab = document.getElementById('m-tab-' + n);
-    if (n === num) {
-      panel.classList.remove('hidden');
-      panel.classList.add('flex');
-      tab.className = 'py-2 rounded-xl text-xs font-extrabold bg-white text-[#1d8cf8] shadow';
-    } else {
-      panel.classList.add('hidden');
-      panel.classList.remove('flex');
-      tab.className = 'py-2 rounded-xl text-xs font-bold text-white';
-    }
-  });
-}
-
-function bukaModalTambah() {
-  const today = new Date().toISOString().slice(0, 10);
-  document.getElementById('txTanggal').value = today;
-  document.getElementById('txSheet').value = STATE.activeSheet;
-  document.getElementById('txKeterangan').value = '';
-  document.getElementById('txNominal').value = '';
-  document.getElementById('txKategori').value = 'wajib';
-  document.getElementById('hintAutoKategori').textContent = '✨ Ketik keterangan, kategori akan dipilihkan otomatis';
-  updateSimulasiAlokasi();
-  document.getElementById('modalTambah').classList.remove('hidden');
-}
-
-function tutupModalTambah() {
-  document.getElementById('modalTambah').classList.add('hidden');
-}
-
-async function simpanTransaksi(e) {
-  e.preventDefault();
-  const btn = document.getElementById('btnSubmitTx');
-  const tanggal = document.getElementById('txTanggal').value;
-  const keterangan = document.getElementById('txKeterangan').value.trim();
-  const nominal = Number(document.getElementById('txNominal').value || 0);
-  const kategori = document.getElementById('txKategori').value;
-  const autoInvest = document.getElementById('chkAutoInvest').checked;
-
-  const newRow = {
-    tanggal, keterangan,
-    bulanan: 0, harian: 0, diskon: 0,
-    wajib: 0, jajan: 0, bayarHutang: 0, bayarTarget: 0, pinjamTraktir: 0,
-    hutang: 0, tabungan: 0, skill: 0, cadangan: 0,
-    danaMsk: 0, danaKlr: 0, ovoMsk: 0, ovoKlr: 0, shopeeMsk: 0, shopeeKlr: 0,
-    briMsk: 0, briKlr: 0, bpdMsk: 0, bpdKlr: 0, indraMsk: 0, seaMsk: 0, seaKlr: 0
-  };
-  newRow[kategori] = nominal;
-
-  const rowsToPush = [newRow];
-
-  // Jika pemasukan Bulanan/Harian & opsi auto-invest dicentang, tambahkan baris investasi 15% / 10% / 5%
-  if ((kategori === 'bulanan' || kategori === 'harian') && autoInvest) {
-    rowsToPush.push({
-      ...newRow,
-      keterangan: 'investasi otomatis (15/10/5)',
-      bulanan: 0, harian: 0,
-      tabungan: Math.round(nominal * 0.15),
-      skill: Math.round(nominal * 0.10),
-      cadangan: Math.round(nominal * 0.05)
-    });
-  }
-
-  // Update state lokal segera agar responsif
-  if (!STATE.sheetsMap[STATE.activeSheet]) STATE.sheetsMap[STATE.activeSheet] = [];
-  STATE.sheetsMap[STATE.activeSheet].push(...rowsToPush);
-  renderAll();
-  tutupModalTambah();
-
-  // Jika API Spreadsheet sudah terhubung, kirim ke Google Apps Script
-  if (STATE.apiUrl) {
-    btn.disabled = true;
-    try {
-      await fetch(STATE.apiUrl, {
-        method: 'POST',
-        body: JSON.stringify({ action: 'add', sheetName: STATE.activeSheet, rows: rowsToPush })
       });
-    } catch (err) {
-      alert('Tersimpan di tampilan lokal, namun gagal sinkron ke Spreadsheet: ' + err.message);
-    } finally {
-      btn.disabled = false;
     }
-  }
-}
 
-function bukaModalWallet() {
-  const rows = STATE.sheetsMap[STATE.activeSheet] || [];
-  const sum = hitungRingkasan(rows);
-  const grid = document.getElementById('gridWalletDetail');
-  grid.innerHTML = Object.entries(sum.wallets).map(([nama, saldo]) => `
-    <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200">
-      <div class="text-[11px] font-bold text-slate-500">${nama}</div>
-      <div class="text-sm font-extrabold ${saldo >= 0 ? 'text-slate-900' : 'text-rose-600'} mt-0.5">${formatRp(saldo)}</div>
-    </div>
-  `).join('');
-  document.getElementById('modalWallet').classList.remove('hidden');
-}
+    function renderCategoryChart(data) {
+      const ctx = document.getElementById('categoryChart').getContext('2d');
+      if (categoryChartInstance) categoryChartInstance.destroy();
 
-function bukaModalApi() {
-  document.getElementById('inputApiUrl').value = STATE.apiUrl;
-  document.getElementById('modalApi').classList.remove('hidden');
-}
-function tutupModalApi() {
-  document.getElementById('modalApi').classList.add('hidden');
-}
-function simpanApiUrl() {
-  const url = document.getElementById('inputApiUrl').value.trim();
-  STATE.apiUrl = url;
-  if (url) localStorage.setItem('kadek_keuangan_api_url', url);
-  else localStorage.removeItem('kadek_keuangan_api_url');
-  tutupModalApi();
-  muatData(true);
-}
-function resetApiUrl() {
-  STATE.apiUrl = '';
-  localStorage.removeItem('kadek_keuangan_api_url');
-  document.getElementById('inputApiUrl').value = '';
-  tutupModalApi();
-  muatData(false);
-}
+      const catTotals = {};
+      let totalExp = 0;
+      data.filter(t => t.jenis === 'Pengeluaran').forEach(t => {
+        catTotals[t.kategori] = (catTotals[t.kategori] || 0) + t.nominal;
+        totalExp += t.nominal;
+      });
 
-function exportExcel() {
-  if (!window.XLSX) return;
-  const rows = STATE.sheetsMap[STATE.activeSheet] || [];
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(rows);
-  XLSX.utils.book_append_sheet(wb, ws, STATE.activeSheet);
-  XLSX.writeFile(wb, `Keuangan_${STATE.activeSheet}.xlsx`);
-}
+      const sorted = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      const labels = sorted.map(x => x[0]);
+      const values = sorted.map(x => x[1]);
 
-// Jalankan aplikasi
-muatData(false);
-</script>
+      const listEl = document.getElementById('categoryBreakdownList');
+      if (sorted.length === 0) {
+        listEl.innerHTML = '<p class="text-center text-slate-400 py-4">Belum ada data pengeluaran</p>';
+      } else {
+        listEl.innerHTML = sorted.map(([cat, val], idx) => {
+          const pct = totalExp > 0 ? Math.round((val / totalExp) * 100) : 0;
+          const color = CHART_COLORS[idx % CHART_COLORS.length];
+          return `
+            <div class="flex items-center justify-between py-1">
+              <div class="flex items-center gap-2 truncate">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${color}"></span>
+                <span class="text-slate-700 truncate">${cat}</span>
+              </div>
+              <div class="text-right shrink-0 ml-2">
+                <span class="font-semibold text-slate-900">${formatRupiah(val)}</span>
+                <span class="text-slate-400 ml-1">(${pct}%)</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      categoryChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: labels.length ? labels : ['Kosong'],
+          datasets: [{
+            data: values.length ? values : [1],
+            backgroundColor: values.length ? CHART_COLORS : ['#e2e8f0'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: '70%',
+          plugins: { legend: { display: false } }
+        }
+      });
+    }
+
+    function renderTransactionsList(list) {
+      const emptyEl = document.getElementById('emptyState');
+      const tableWrap = document.getElementById('desktopTableWrap');
+      const tbody = document.getElementById('desktopTableBody');
+      const mobileBody = document.getElementById('mobileListBody');
+
+      if (list.length === 0) {
+        emptyEl.classList.remove('hidden');
+        tableWrap.classList.add('md:hidden');
+        tbody.innerHTML = '';
+        mobileBody.innerHTML = '';
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      tableWrap.classList.remove('md:hidden');
+
+      // Render Desktop Table
+      tbody.innerHTML = list.map(t => {
+        const isInc = t.jenis === 'Pemasukan';
+        return `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3.5 px-5 text-slate-600 whitespace-nowrap">${formatDisplayDate(t.tanggal)}</td>
+            <td class="py-3.5 px-5">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-lg text-xs font-medium ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">
+                ${t.kategori}
+              </span>
+            </td>
+            <td class="py-3.5 px-5 text-slate-700">${t.catatan || '-'}</td>
+            <td class="py-3.5 px-5 text-slate-500 text-xs">${t.metode}</td>
+            <td class="py-3.5 px-5 text-right font-bold whitespace-nowrap ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+              ${isInc ? '+' : '-'} ${formatRupiah(t.nominal)}
+            </td>
+            <td class="py-3.5 px-5 text-center">
+              <button onclick="deleteTransaction('${t.id}')" class="text-xs text-slate-400 hover:text-rose-600 px-2 py-1 rounded transition" title="Hapus">Hapus</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Render Mobile Cards
+      mobileBody.innerHTML = list.map(t => {
+        const isInc = t.jenis === 'Pemasukan';
+        return `
+          <div class="p-4 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold px-2 py-0.5 rounded-md ${isInc ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700'}">${t.kategori}</span>
+                <span class="text-[11px] text-slate-400">${formatDisplayDate(t.tanggal)}</span>
+              </div>
+              <p class="text-sm font-medium text-slate-800 truncate mt-1">${t.catatan || t.metode}</p>
+              <p class="text-[11px] text-slate-400">${t.metode}</p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-bold ${isInc ? 'text-emerald-600' : 'text-rose-600'}">
+                ${isInc ? '+' : '-'} ${formatRupiah(t.nominal)}
+              </p>
+              <button onclick="deleteTransaction('${t.id}')" class="text-[11px] text-slate-400 hover:text-rose-600 mt-1">Hapus</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    async function submitTransaction(e) {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const payload = {
+        action: 'create',
+        jenis: document.querySelector('input[name="jenis"]:checked').value,
+        tanggal: document.getElementById('inputTanggal').value,
+        metode: document.getElementById('inputMetode').value,
+        kategori: document.getElementById('inputKategori').value,
+        nominal: Number(document.getElementById('inputNominal').value),
+        catatan: document.getElementById('inputCatatan').value.trim()
+      };
+
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        closeModal();
+        document.getElementById('inputNominal').value = '';
+        document.getElementById('inputCatatan').value = '';
+        showToast('Transaksi berhasil disimpan!');
+        setTimeout(fetchData, 1000);
+      } catch (err) {
+        showToast('Gagal menyimpan transaksi.');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan ke Google Sheets';
+      }
+    }
+
+    async function deleteTransaction(id) {
+      if (!confirm('Hapus transaksi ini dari Google Sheets?')) return;
+      showToast('Menghapus data...');
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'delete', id })
+        });
+        showToast('Data dihapus.');
+        setTimeout(fetchData, 1000);
+      } catch (err) {
+        showToast('Gagal menghapus data.');
+      }
+    }
+
+    function openModal() { document.getElementById('trxModal').classList.remove('hidden'); }
+    function closeModal() { document.getElementById('trxModal').classList.add('hidden'); }
+
+    function formatRupiah(num) {
+      return 'Rp ' + (Number(num) || 0).toLocaleString('id-ID');
+    }
+
+    function formatDisplayDate(iso) {
+      if (!iso) return '-';
+      const [y, m, d] = iso.split('-');
+      const months = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+      return `${parseInt(d)} ${months[parseInt(m) - 1]} ${y}`;
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+  </script>
 </body>
 </html>
